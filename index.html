@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EQ Coach · 情商训练</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">💬 EQ Coach</div>
+    <nav>
+      <button class="nav-btn active" data-tab="practice">🎭 情景练习</button>
+      <button class="nav-btn" data-tab="diary">📔 情绪日记</button>
+      <button class="nav-btn" data-tab="report">📊 我的成长</button>
+      <button class="nav-btn" data-tab="settings">⚙️ 设置</button>
+    </nav>
+    <div class="footer-tip">v1.0 MVP</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Practice Tab -->
+    <section class="tab active" id="tab-practice">
+      <header class="tab-header">
+        <h2>情景对话练习</h2>
+        <p class="muted">选择一个场景,和 AI 对手练习高难度对话。结束后会获得多维反馈。</p>
+      </header>
+
+      <div id="scenario-picker" class="scenario-grid"></div>
+
+      <div id="practice-room" class="hidden">
+        <div class="room-header">
+          <div>
+            <h3 id="scn-title"></h3>
+            <p class="muted" id="scn-desc"></p>
+          </div>
+          <div class="room-actions">
+            <button id="btn-end" class="btn-primary">结束并获取反馈</button>
+            <button id="btn-quit" class="btn-ghost">返回</button>
+          </div>
+        </div>
+
+        <div id="chat" class="chat"></div>
+
+        <form id="chat-form" class="composer">
+          <textarea id="user-input" rows="2" placeholder="输入你想说的话…(Enter 发送,Shift+Enter 换行)"></textarea>
+          <button type="submit" class="btn-primary">发送</button>
+        </form>
+      </div>
+
+      <div id="feedback-panel" class="hidden">
+        <h3>📋 多维反馈分析</h3>
+        <div id="feedback-content"></div>
+        <button id="btn-restart" class="btn-primary">再来一次</button>
+      </div>
+    </section>
+
+    <!-- Diary Tab -->
+    <section class="tab" id="tab-diary">
+      <header class="tab-header">
+        <h2>情绪日记</h2>
+        <p class="muted">花 1 分钟记录今天的情绪,AI 会帮你识别情绪模式。</p>
+      </header>
+
+      <form id="diary-form" class="diary-form">
+        <label>今天的整体心情</label>
+        <div class="mood-row">
+          <button type="button" class="mood" data-mood="😊 开心">😊</button>
+          <button type="button" class="mood" data-mood="😌 平静">😌</button>
+          <button type="button" class="mood" data-mood="😐 一般">😐</button>
+          <button type="button" class="mood" data-mood="😔 低落">😔</button>
+          <button type="button" class="mood" data-mood="😣 焦虑">😣</button>
+          <button type="button" class="mood" data-mood="😠 愤怒">😠</button>
+        </div>
+        <input type="hidden" id="diary-mood" />
+
+        <label>触发事件 / 情境</label>
+        <textarea id="diary-trigger" rows="2" placeholder="今天发生了什么?"></textarea>
+
+        <label>身体感受 & 想法</label>
+        <textarea id="diary-thought" rows="3" placeholder="身体哪里有反应?当时脑中闪过什么念头?"></textarea>
+
+        <button type="submit" class="btn-primary">保存并获取 AI 反馈</button>
+      </form>
+
+      <div id="diary-feedback" class="hidden card"></div>
+
+      <h3 style="margin-top:32px">历史记录</h3>
+      <div id="diary-list"></div>
+    </section>
+
+    <!-- Report Tab -->
+    <section class="tab" id="tab-report">
+      <header class="tab-header">
+        <h2>我的成长</h2>
+        <p class="muted">基于你最近的练习与日记,AI 生成的周报。</p>
+      </header>
+      <div class="stats-row">
+        <div class="stat"><div class="stat-num" id="stat-practice">0</div><div>累计练习</div></div>
+        <div class="stat"><div class="stat-num" id="stat-diary">0</div><div>日记数</div></div>
+        <div class="stat"><div class="stat-num" id="stat-streak">0</div><div>连续天数</div></div>
+      </div>
+      <button id="btn-weekly" class="btn-primary">🧠 生成本周成长报告</button>
+      <div id="weekly-report" class="card hidden"></div>
+    </section>
+
+    <!-- Settings Tab -->
+    <section class="tab" id="tab-settings">
+      <header class="tab-header">
+        <h2>设置</h2>
+        <p class="muted">配置大模型 API。Key 仅保存在你本地浏览器。</p>
+      </header>
+      <form id="settings-form" class="diary-form">
+        <label>API Base URL</label>
+        <input id="cfg-base" placeholder="https://api.openai.com/v1" />
+
+        <label>API Key</label>
+        <input id="cfg-key" type="password" placeholder="sk-..." />
+
+        <label>模型</label>
+        <input id="cfg-model" placeholder="gpt-4o-mini" />
+
+        <label>用户昵称(可选)</label>
+        <input id="cfg-name" placeholder="比如:小明" />
+
+        <button type="submit" class="btn-primary">保存</button>
+        <span id="cfg-saved" class="muted"></span>
+      </form>
+    </section>
+
+  </main>
+</div>
+
+<script src="scenarios.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
