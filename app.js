@@ -290,6 +290,30 @@ function renderStats() {
   $('#stat-streak').textContent = streak;
 }
 
+function renderWeeklyReport(container, report) {
+  const fragment = document.createDocumentFragment();
+  for (const line of report.split(/\r?\n/)) {
+    if (!line.trim()) {
+      fragment.append(document.createElement('br'));
+      continue;
+    }
+    const heading = /^(#{1,3})[ \t]+(.+)$/.exec(line);
+    const row = document.createElement(heading ? (heading[1].length === 3 ? 'h4' : 'h3') : 'div');
+    const content = heading ? heading[2] : line;
+    for (const [index, part] of content.split(/\*\*([^*\n]+)\*\*/).entries()) {
+      if (index % 2) {
+        const strong = document.createElement('strong');
+        strong.textContent = part;
+        row.append(strong);
+      } else {
+        row.append(document.createTextNode(part));
+      }
+    }
+    fragment.append(row);
+  }
+  container.replaceChildren(fragment);
+}
+
 $('#btn-weekly').addEventListener('click', async () => {
   const weekAgo = Date.now() - 7 * 86400000;
   const recentDiary = state.diary.filter((d) => d.ts >= weekAgo);
@@ -316,16 +340,11 @@ $('#btn-weekly').addEventListener('click', async () => {
 用中文,使用 markdown 标题。` },
       { role: 'user', content: JSON.stringify(data) },
     ], { temperature: 0.5 });
-    // 简易 markdown -> html
-    const html = reply
-      .replace(/^### (.*)$/gm, '<h4>$1</h4>')
-      .replace(/^## (.*)$/gm, '<h3>$1</h3>')
-      .replace(/^# (.*)$/gm, '<h3>$1</h3>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\n/g, '<br>');
-    $('#weekly-report').innerHTML = html;
+    renderWeeklyReport($('#weekly-report'), reply);
   } catch (err) {
-    $('#weekly-report').innerHTML = `<p>⚠️ ${escapeHtml(err.message)}</p>`;
+    const error = document.createElement('p');
+    error.textContent = `⚠️ ${err.message}`;
+    $('#weekly-report').replaceChildren(error);
   }
 });
 

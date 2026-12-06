@@ -84,7 +84,8 @@
         <label>身体感受 & 想法</label>
         <textarea id="diary-thought" rows="3" placeholder="身体哪里有反应?当时脑中闪过什么念头?"></textarea>
 
-        <button type="submit" class="btn-primary">保存并获取 AI 反馈</button>
+        <p id="diary-ai-notice" class="muted">点击下方按钮会将心情、触发事件和想法发送给「设置」中配置的模型服务，以生成 AI 反馈。日记记录保存在当前浏览器。</p>
+        <button type="submit" class="btn-primary" aria-describedby="diary-ai-notice">保存并获取 AI 反馈</button>
       </form>
 
       <div id="diary-feedback" class="hidden card"></div>
@@ -104,7 +105,8 @@
         <div class="stat"><div class="stat-num" id="stat-diary">0</div><div>日记数</div></div>
         <div class="stat"><div class="stat-num" id="stat-streak">0</div><div>连续天数</div></div>
       </div>
-      <button id="btn-weekly" class="btn-primary">🧠 生成本周成长报告</button>
+      <p id="weekly-ai-notice" class="muted">生成周报会将过去 7 天的日记内容、练习摘要和评分发送给「设置」中配置的模型服务。</p>
+      <button id="btn-weekly" class="btn-primary" aria-describedby="weekly-ai-notice">🧠 生成本周成长报告</button>
       <div id="weekly-report" class="card hidden"></div>
     </section>
 
@@ -112,7 +114,7 @@
     <section class="tab" id="tab-settings">
       <header class="tab-header">
         <h2>设置</h2>
-        <p class="muted">配置大模型 API。Key 仅保存在你本地浏览器。</p>
+        <p class="muted">配置大模型 API。密钥保存在当前浏览器，调用 AI 时会随请求发送给你配置的服务，用于身份验证。</p>
       </header>
       <form id="settings-form" class="diary-form">
         <label>API Base URL</label>
