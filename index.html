@@ -15,6 +15,8 @@
   <script defer src="practice.js"></script>
   <script defer src="journal.js"></script>
   <script defer src="growth.js"></script>
+  <script defer src="transfer.js"></script>
+  <script defer src="sync.js"></script>
 </head>
 <body>
   <header class="top">
@@ -193,8 +195,16 @@
     </section>
 
     <section id="tab-settings" class="tab narrow" hidden>
-      <header class="page-heading"><h1>设置</h1><p>连接兼容 OpenAI Chat Completions 的模型服务。</p></header>
+      <header class="page-heading row between">
+        <h1>设置</h1>
+        <div class="settings-switch" role="group" aria-label="设置分类">
+          <button id="settings-model" aria-pressed="true" aria-controls="model-settings" data-icon="settings">模型与语音</button>
+          <button id="settings-sync" aria-pressed="false" aria-controls="sync-settings" data-icon="cloud">保存与同步</button>
+        </div>
+      </header>
+      <div id="model-settings">
       <form id="settings-form" class="panel stack">
+        <div><h2>模型服务</h2><p class="muted">连接兼容 OpenAI Chat Completions 的服务。本地练习无需配置。</p></div>
         <label>API Base URL<input id="cfg-base" type="url" required placeholder="https://api.openai.com/v1" autocomplete="off"></label>
         <label>API Key<input id="cfg-key" type="password" autocomplete="off" spellcheck="false" placeholder="留空可使用本地练习"></label>
         <label class="check"><input type="checkbox" id="cfg-remember">在当前浏览器记住密钥</label>
@@ -222,11 +232,88 @@
         <div id="cfg-saved" class="status" role="status"></div>
       </form>
       <section class="panel stack">
-        <h2>数据与语音</h2>
-        <p>场景、日记和成长记录保存在当前浏览器。可在相应列表中删除单条记录。删除本地数据只影响当前浏览器。</p>
+        <h2>语音与隐私</h2>
         <p>默认使用浏览器听写和朗读，浏览器可能把录音或文字发送给其语音服务。也可以自行指定音频模型。转写后可以先修改文字再发送。</p>
-        <span class="muted">EQ Coach v2.0</span>
+        <p>记录默认保存在当前浏览器，可在相应列表中删除。要在其他设备上继续，请使用「保存与同步」。</p>
       </section>
+      </div>
+
+      <div id="sync-settings" hidden>
+        <section class="panel stack local-records">
+          <div class="row between">
+            <h2>本机记录</h2>
+            <span class="sync-badge" data-icon="shield">手动同步</span>
+          </div>
+          <div id="local-summary"></div>
+          <p class="muted">默认保存在此浏览器。上传和导出前，浏览器会加密以上五类记录，包括日记全文和已保存的复盘原话。API 密钥、模型设置和未保存的对话不参与同步。</p>
+        </section>
+
+        <fieldset class="panel stack" id="sync-panel" aria-labelledby="sync-heading">
+          <div class="row between">
+            <h2 id="sync-heading">服务器同步</h2>
+            <a class="link" href="https://github.com/airzhixian-cloud/eq-coach/blob/main/SYNC.md" target="_blank" rel="noopener noreferrer">查看部署指南 ↗</a>
+          </div>
+          <form id="sync-login" class="stack">
+            <p class="muted">需要自建或可信的 EQ Coach 同步服务。登录后可手动上传或恢复记录。没有服务器时，可使用下方的加密文件备份。</p>
+            <label>同步服务地址
+              <input id="sync-base" type="url" required placeholder="https://sync.example.com" spellcheck="false" autocomplete="off">
+            </label>
+            <div class="pair">
+              <label>用户名<input id="sync-user" maxlength="32" required placeholder="3–32 位字母、数字、_ 或 -" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+              <label>同步密码<input id="sync-password" type="password" required placeholder="10–128 个字符" autocomplete="current-password"></label>
+            </div>
+            <label id="sync-invite-field" hidden>邀请码<input id="sync-invite" type="password" maxlength="256" placeholder="向同步服务管理员获取" autocomplete="off"></label>
+            <p class="fine">请使用独立的强密码并妥善保管。忘记密码将无法解密记录。登录仅在当前页面有效。</p>
+            <div class="row">
+              <button class="primary" id="sync-submit" type="submit">登录同步账户</button>
+              <button class="secondary" id="sync-test" type="button">测试服务</button>
+              <button class="link" id="sync-register" type="button">注册账户</button>
+            </div>
+          </form>
+          <div id="sync-connected" class="stack" hidden>
+            <div class="row between">
+              <p id="sync-account"></p>
+              <button class="link" type="button" id="sync-logout">退出登录</button>
+            </div>
+            <div class="soft">
+              <div class="row between">
+                <h3>服务器记录</h3>
+                <button class="link" type="button" id="sync-refresh" data-icon="refresh">刷新状态</button>
+              </div>
+              <p id="sync-version"></p>
+              <p id="sync-summary"></p>
+            </div>
+            <p class="muted">换设备前，先在这里上传，再用另一台设备登录并恢复。每次操作都会替换目标端的全部记录，不会合并。建议先导出备份。</p>
+            <div class="row">
+              <button class="primary" id="sync-push" type="button" data-icon="upload">上传到服务器</button>
+              <button class="secondary" id="sync-pull" type="button" data-icon="download">恢复到本机</button>
+            </div>
+            <details id="sync-danger">
+              <summary>管理服务器数据与账户</summary>
+              <div class="stack">
+                <p>清空会删除服务器上的记录并保留账户。注销还会删除账户并退出所有设备。这两项操作都不会删除本机记录。</p>
+                <button class="secondary error" id="sync-clear" type="button">清空服务器记录</button>
+                <label>注销前请再次输入同步密码<input id="sync-confirm-password" type="password" autocomplete="off"></label>
+                <button class="danger" id="sync-remove" type="button">注销同步账户</button>
+              </div>
+            </details>
+          </div>
+          <div id="sync-status" class="status" role="status"></div>
+        </fieldset>
+
+        <fieldset class="panel stack" id="backup-panel" aria-labelledby="backup-heading">
+          <h2 id="backup-heading">加密文件备份</h2>
+          <p class="muted">无需登录或联网。设置备份密码后导出文件。在另一台设备输入同一密码，选择文件即可恢复。请另行保管密码，丢失后无法找回。</p>
+          <label>备份密码<input type="password" id="backup-password" placeholder="10–128 个字符" autocomplete="off"></label>
+          <div class="row">
+            <button class="secondary" id="backup-export" type="button" data-icon="download">导出加密备份</button>
+            <button class="secondary" id="backup-import" type="button" data-icon="upload">从文件恢复</button>
+            <input id="backup-file" type="file" aria-label="选择加密备份" accept=".json,application/json" hidden>
+          </div>
+          <div id="backup-status" class="status" role="status"></div>
+        </fieldset>
+      </div>
+      <p class="fine settings-version">EQ Coach v2.1</p>
     </section>
   </main>
 

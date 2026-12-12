@@ -1,0 +1,4 @@
+**
+!deploy/Dockerfile
+!requirements-sync.txt
+!sync_server.py

@@ -9,6 +9,9 @@ function element(tag, className = '', text = '') {
 }
 
 const symbols = {
+  cloud: 'M7 19a5 5 0 1 1 .6-10A6.5 6.5 0 0 1 20 11a4.2 4.2 0 0 1-2 8Z',
+  upload: 'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',
+  download: 'M12 3v13m-5-5 5 5 5-5M3 15v5h18v-5',
   chat: 'M3 4h14v11H9l-5 4v-4H3z M18 8h3v12l-4-3h-4 M7 9h.1 M10 9h.1 M13 9h.1',
   book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   layers: 'M12 3 2 8l10 5 10-5z M2 12l10 5 10-5 M2 16l10 5 10-5',
@@ -182,7 +185,7 @@ function endpoint(base, resource) {
   }
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if ((url.protocol !== 'https:' && !(loopback && url.protocol === 'http:')) ||
-      url.username || url.password || url.hash || url.search) {
+      url.username || url.password || /[?#]/.test(url.href)) {
     throw new Error('请使用 HTTPS 服务地址或本机 HTTP 地址，移除网址中的账号、参数和片段。');
   }
   return url.href.replace(/\/+$/, '') + '/' + resource;
@@ -245,6 +248,7 @@ let reopenSetup = false;
 function navigate(tab) {
   if (tab !== 'practice' && generating) cancelGenerate();
   if (tab === 'settings' && activeTab !== 'settings') {
+    if ($('#setup').open) $('#settings-model').click();
     returnTab = activeTab;
     reopenSetup = $('#setup').open;
     $('#back-to-task').hidden = false;

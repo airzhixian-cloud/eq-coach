@@ -343,6 +343,33 @@ dialog::backdrop { background: #0f282675; backdrop-filter: blur(3px); }
 #weekly-report h3, #weekly-report h4 { margin-bottom: 8px; }
 #weekly-report { overflow-wrap: anywhere; }
 
+/* 保存与同步 */
+.settings-switch {
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+  background: #e9efec;
+  border-radius: 13px;
+  font-size: 14px;
+  color: #526461;
+}
+.settings-switch button { min-height: 38px; padding: 6px 16px; border-radius: 10px; }
+.settings-switch [aria-pressed=true] { background: white; color: var(--active); font-weight: 600; box-shadow: 0 1px 5px #18362c17; }
+.settings-version { text-align: center; margin-top: 24px; }
+#sync-settings fieldset { margin-inline: 0; min-inline-size: 0; }
+#sync-settings a { text-decoration: none; }
+#sync-settings a:hover { text-decoration: underline; }
+.sync-badge { font-size: 13px; color: var(--active); background: var(--soft); border-radius: 20px; padding: 4px 11px; }
+#local-summary { display: grid; grid-template-columns: repeat(5, 1fr); }
+#local-summary .error { grid-column: 1 / -1; }
+#local-summary > div { text-align: center; font-size: 13px; color: var(--muted); }
+#local-summary > div + div { border-left: 1px solid var(--line); }
+#local-summary strong { display: block; font-size: 24px; color: var(--active); line-height: 1.4; }
+#sync-danger { border-top: 1px solid var(--line); padding-top: 14px; }
+#sync-danger summary { color: var(--danger); }
+#sync-version { font-size: 14px; }
+#sync-summary { font-size: 14px; font-weight: 600; }
+
 @media (max-width: 1100px) {
   .wrap { width: 93%; }
   nav { gap: 25px; }
@@ -390,6 +417,12 @@ dialog::backdrop { background: #0f282675; backdrop-filter: blur(3px); }
 }
 
 @media (max-width: 560px) {
+  .settings-switch { width: 100%; }
+  .settings-switch button { flex: 1; padding-inline: 6px; }
+  #local-summary strong { font-size: 20px; }
+  #local-summary > div { font-size: 12px; }
+  #sync-panel .row { gap: 8px; }
+  #sync-panel .primary, #sync-panel .secondary { padding-inline: 10px; }
   .wrap { width: calc(100% - 32px); }
   main.wrap { padding-top: 16px; }
   input, textarea, select, #story { font-size: 16px; }
