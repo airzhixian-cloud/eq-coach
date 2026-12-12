@@ -1,143 +1,303 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>EQ Coach · 情商训练</title>
-<link rel="stylesheet" href="styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9f8">
+  <title>EQ Coach · 情商训练</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="scenarios.js"></script>
+  <script defer src="training.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="voice.js"></script>
+  <script defer src="library.js"></script>
+  <script defer src="practice.js"></script>
+  <script defer src="journal.js"></script>
+  <script defer src="growth.js"></script>
 </head>
 <body>
-<div id="app">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="logo">💬 EQ Coach</div>
-    <nav>
-      <button class="nav-btn active" data-tab="practice">🎭 情景练习</button>
-      <button class="nav-btn" data-tab="diary">📔 情绪日记</button>
-      <button class="nav-btn" data-tab="report">📊 我的成长</button>
-      <button class="nav-btn" data-tab="settings">⚙️ 设置</button>
-    </nav>
-    <div class="footer-tip">v1.0 MVP</div>
-  </aside>
+  <header class="top">
+    <div class="wrap top-inner">
+      <button class="brand" data-go="practice" aria-label="EQ Coach 情景练习">
+        <img src="assets/mark.svg" alt="" width="41" height="40">
+        EQ Coach
+      </button>
+      <nav aria-label="主导航">
+        <button class="nav-btn active" data-tab="practice" data-icon="chat">情景练习</button>
+        <button class="nav-btn" data-tab="diary" data-icon="book">情绪日记</button>
+        <button class="nav-btn" data-tab="skills" data-icon="layers">技能工具箱</button>
+        <button class="nav-btn" data-tab="report" data-icon="trend">我的成长</button>
+      </nav>
+      <button class="settings-link" data-tab="settings" data-icon="settings">设置</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="storage-error" class="warning" role="alert" hidden></div>
+    <section id="tab-practice" class="tab">
+      <div id="library">
+        <section class="hero">
+          <div class="hero-body">
+            <h1>今天，想练习<span>什么对话？</span></h1>
+            <form id="create-form">
+              <div class="prompt-box">
+                <textarea id="story" rows="2" maxlength="8000" aria-label="描述真实经历" placeholder="描述一件让你困扰的事，或粘贴一段聊天记录…" aria-describedby="story-notice"></textarea>
+                <div class="row between">
+                  <button class="link subtle" type="button" id="fill-example" data-icon="refresh">试试示例</button>
+                  <button class="primary" type="submit" id="generate" data-icon="spark">AI 生成场景</button>
+                  <button class="secondary" type="button" id="cancel-generate" hidden>取消生成</button>
+                </div>
+              </div>
+              <div class="privacy" id="story-notice">
+                <span data-icon="shield">生成时将文本发送给所选模型，请先隐去隐私信息。</span>
+                <button class="link" id="redact" type="button">隐藏联系方式</button>
+              </div>
+              <div class="status" id="create-status" role="status"></div>
+            </form>
+          </div>
+        </section>
+        <aside class="row between reminder" id="due" hidden></aside>
+        <div class="library-head row between">
+          <h2>场景库</h2>
+          <div class="row library-tools">
+            <label class="search" data-icon="search">
+              <input id="scene-search" type="search" aria-label="搜索场景" placeholder="搜索场景">
+            </label>
+            <button id="manual" class="secondary" data-icon="plus">手动创建</button>
+          </div>
+        </div>
+        <div class="categories" id="categories" role="group" aria-label="场景筛选"></div>
+        <div id="scenario-picker" class="scenario-grid"></div>
+      </div>
+      <section id="practice-room" class="narrow" hidden>
+        <div class="row between">
+          <button id="btn-quit" class="link subtle" data-icon="back">退出练习</button>
+          <button id="btn-end" class="primary">结束并获取反馈</button>
+        </div>
+        <div class="panel room">
+          <h1 id="scn-title"></h1>
+          <div class="row" id="role-tags"></div>
+          <p id="scn-desc"></p>
+          <details id="hint"><summary>查看练习提示</summary><div></div></details>
+          <div id="chat" role="log" aria-label="对话记录" aria-live="polite"></div>
+          <div class="status" id="chat-status" role="status"></div>
+          <form id="chat-form">
+            <div class="row between voice-tools">
+              <label id="to-label" hidden>回应 <select id="talk-to"></select></label>
+              <label class="check"><input type="checkbox" id="speak-replies">自动朗读回复</label>
+              <button type="button" id="stop-playback" class="link" hidden>停止朗读</button>
+              <button type="button" id="dictate" class="link" data-icon="mic">语音输入</button>
+            </div>
+            <button type="button" id="cancel-voice" class="link subtle" hidden>取消听写</button>
+            <div id="voice-status" class="status" role="status"></div>
+            <div class="composer">
+              <textarea id="user-input" rows="2" maxlength="2000" aria-label="我的回答" placeholder="输入你想说的话…"></textarea>
+              <button class="primary" type="submit" id="send" data-icon="send">发送</button>
+            </div>
+          </form>
+          <p class="fine" id="room-notice"></p>
+        </div>
+      </section>
+      <section class="narrow" id="feedback-panel" hidden>
+        <div class="row between">
+          <button id="btn-restart" class="link subtle" data-icon="back">回到场景库</button>
+          <button id="repeat-scene" class="secondary" data-icon="refresh">重练本场</button>
+        </div>
+        <header class="page-heading"><h1>练习复盘</h1><p id="review-title"></p></header>
+        <div id="feedback-content" class="stack"></div>
+      </section>
+    </section>
 
-  <!-- Main -->
-  <main class="main">
-
-    <!-- Practice Tab -->
-    <section class="tab active" id="tab-practice">
-      <header class="tab-header">
-        <h2>情景对话练习</h2>
-        <p class="muted">选择一个场景,和 AI 对手练习高难度对话。结束后会获得多维反馈。</p>
-      </header>
-
-      <div id="scenario-picker" class="scenario-grid"></div>
-
-      <div id="practice-room" class="hidden">
-        <div class="room-header">
+    <section id="tab-diary" class="tab" hidden>
+      <header class="page-heading"><h1>情绪日记</h1><p>记录感受，梳理发生的事，再决定怎么回应。</p></header>
+      <div class="split">
+        <form id="diary-form" class="panel stack">
           <div>
-            <h3 id="scn-title"></h3>
-            <p class="muted" id="scn-desc"></p>
+            <h2>此刻有什么感受？</h2>
+            <p class="muted">可以选择多种情绪，分别记录强度。</p>
+            <div class="row moods" role="group" aria-label="心情" id="moods"></div>
+            <details><summary>更多情绪</summary><div class="row moods" id="more-moods"></div></details>
+            <div id="intensities"></div>
           </div>
-          <div class="room-actions">
-            <button id="btn-end" class="btn-primary">结束并获取反馈</button>
-            <button id="btn-quit" class="btn-ghost">返回</button>
+          <label>发生了什么？<textarea id="diary-trigger" rows="3" maxlength="2400" placeholder="尽量描述亲眼看到、亲耳听到的事…"></textarea></label>
+          <label>我当时怎么想？<textarea id="diary-thought" rows="2" maxlength="1600" placeholder="当时脑海里闪过了什么？"></textarea></label>
+          <details id="diary-details">
+            <summary>深入梳理感受与需求</summary>
+            <div class="stack">
+              <label>身体的信号<input id="diary-body" maxlength="300" placeholder="例如，肩膀紧绷、心跳加快"></label>
+              <label>我在意的需要<input id="diary-need" maxlength="300" placeholder="例如，得到尊重、拥有自主权"></label>
+              <label>还有哪些可能的解释？<textarea id="diary-alternative" maxlength="800" rows="2" placeholder="哪些信息还需要向对方确认？"></textarea></label>
+              <label>下一次我想怎么回应？<textarea id="diary-action" maxlength="800" rows="2"></textarea></label>
+            </div>
+          </details>
+          <div class="row">
+            <button type="submit" class="primary" id="save-diary">仅保存在本机</button>
+            <button type="submit" class="secondary" data-icon="spark" id="save-coach">保存并获取 AI 反馈</button>
           </div>
-        </div>
-
-        <div id="chat" class="chat"></div>
-
-        <form id="chat-form" class="composer">
-          <textarea id="user-input" rows="2" placeholder="输入你想说的话…(Enter 发送,Shift+Enter 换行)"></textarea>
-          <button type="submit" class="btn-primary">发送</button>
+          <p class="fine" id="diary-ai-notice">选择 AI 反馈时，将本条日记内容发送至设置中的模型服务。保存后也可以单独获取反馈。</p>
+          <div class="status" role="status" id="diary-feedback"></div>
         </form>
-      </div>
-
-      <div id="feedback-panel" class="hidden">
-        <h3>📋 多维反馈分析</h3>
-        <div id="feedback-content"></div>
-        <button id="btn-restart" class="btn-primary">再来一次</button>
+        <section>
+          <div class="row between subheading"><h2>历史记录</h2><span id="diary-count" class="muted"></span></div>
+          <div class="stack" id="diary-list"></div>
+        </section>
       </div>
     </section>
 
-    <!-- Diary Tab -->
-    <section class="tab" id="tab-diary">
-      <header class="tab-header">
-        <h2>情绪日记</h2>
-        <p class="muted">花 1 分钟记录今天的情绪,AI 会帮你识别情绪模式。</p>
-      </header>
-
-      <form id="diary-form" class="diary-form">
-        <label>今天的整体心情</label>
-        <div class="mood-row">
-          <button type="button" class="mood" data-mood="😊 开心">😊</button>
-          <button type="button" class="mood" data-mood="😌 平静">😌</button>
-          <button type="button" class="mood" data-mood="😐 一般">😐</button>
-          <button type="button" class="mood" data-mood="😔 低落">😔</button>
-          <button type="button" class="mood" data-mood="😣 焦虑">😣</button>
-          <button type="button" class="mood" data-mood="😠 愤怒">😠</button>
-        </div>
-        <input type="hidden" id="diary-mood" />
-
-        <label>触发事件 / 情境</label>
-        <textarea id="diary-trigger" rows="2" placeholder="今天发生了什么?"></textarea>
-
-        <label>身体感受 & 想法</label>
-        <textarea id="diary-thought" rows="3" placeholder="身体哪里有反应?当时脑中闪过什么念头?"></textarea>
-
-        <p id="diary-ai-notice" class="muted">点击下方按钮会将心情、触发事件和想法发送给「设置」中配置的模型服务，以生成 AI 反馈。日记记录保存在当前浏览器。</p>
-        <button type="submit" class="btn-primary" aria-describedby="diary-ai-notice">保存并获取 AI 反馈</button>
-      </form>
-
-      <div id="diary-feedback" class="hidden card"></div>
-
-      <h3 style="margin-top:32px">历史记录</h3>
-      <div id="diary-list"></div>
+    <section id="tab-skills" class="tab" hidden>
+      <header class="page-heading"><h1>技能工具箱</h1><p>选择一项技能，跟着示例练习，或制定分阶段的复习计划。</p></header>
+      <div id="skill-picker" class="scenario-grid"></div>
     </section>
 
-    <!-- Report Tab -->
-    <section class="tab" id="tab-report">
-      <header class="tab-header">
-        <h2>我的成长</h2>
-        <p class="muted">基于你最近的练习与日记,AI 生成的周报。</p>
-      </header>
+    <section id="tab-report" class="tab" hidden>
+      <header class="page-heading"><h1>我的成长</h1><p id="report-intro"></p></header>
       <div class="stats-row">
-        <div class="stat"><div class="stat-num" id="stat-practice">0</div><div>累计练习</div></div>
-        <div class="stat"><div class="stat-num" id="stat-diary">0</div><div>日记数</div></div>
-        <div class="stat"><div class="stat-num" id="stat-streak">0</div><div>连续天数</div></div>
+        <div><span data-icon="chat">累计练习</span><strong id="stat-practice">0</strong> 次</div>
+        <div><span data-icon="book">情绪日记</span><strong id="stat-diary">0</strong> 篇</div>
+        <div><span data-icon="calendar">连续天数</span><strong id="stat-streak">0</strong> 天</div>
       </div>
-      <p id="weekly-ai-notice" class="muted">生成周报会将过去 7 天的日记内容、练习摘要和评分发送给「设置」中配置的模型服务。</p>
-      <button id="btn-weekly" class="btn-primary" aria-describedby="weekly-ai-notice">🧠 生成本周成长报告</button>
-      <div id="weekly-report" class="card hidden"></div>
+      <div class="split growth">
+        <div class="stack">
+          <section class="panel stack">
+            <div class="row between">
+              <h2>成长趋势</h2>
+              <select id="period" aria-label="统计范围">
+                <option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="90">近 90 天</option><option value="365">近一年</option>
+              </select>
+            </div>
+            <div id="trend"></div>
+            <h3>能力练习记录</h3>
+            <div id="skill-history"></div>
+          </section>
+          <section class="panel stack" id="weekly-panel">
+            <h2>近 7 天成长报告</h2>
+            <div id="weekly-insights"></div>
+            <label class="check"><input id="weekly-diary" type="checkbox" checked>包含近 7 天的日记内容</label>
+            <p class="fine" id="weekly-ai-notice">生成周报或推荐计划时，会把所选日记、近 7 天的练习摘要、评分和行动复盘发送给配置的模型服务。</p>
+            <div class="row">
+              <button id="btn-weekly" class="secondary" data-icon="spark" aria-describedby="weekly-ai-notice">生成 AI 周报</button>
+              <button id="suggest-plan" class="secondary" data-icon="calendar" aria-describedby="weekly-ai-notice">AI 推荐计划</button>
+            </div>
+            <div id="weekly-report" aria-live="polite" hidden></div>
+            <div id="weekly-plan" class="soft" aria-live="polite" hidden></div>
+          </section>
+        </div>
+        <div class="stack">
+          <section class="panel stack" id="plans"></section>
+          <section class="panel stack">
+            <h2>练习记录与现实复盘</h2>
+            <div id="practice-history"></div>
+          </section>
+        </div>
+      </div>
     </section>
 
-    <!-- Settings Tab -->
-    <section class="tab" id="tab-settings">
-      <header class="tab-header">
-        <h2>设置</h2>
-        <p class="muted">配置大模型 API。密钥保存在当前浏览器，调用 AI 时会随请求发送给你配置的服务，用于身份验证。</p>
-      </header>
-      <form id="settings-form" class="diary-form">
-        <label>API Base URL</label>
-        <input id="cfg-base" placeholder="https://api.openai.com/v1" />
-
-        <label>API Key</label>
-        <input id="cfg-key" type="password" placeholder="sk-..." />
-
-        <label>模型</label>
-        <input id="cfg-model" placeholder="gpt-4o-mini" />
-
-        <label>用户昵称(可选)</label>
-        <input id="cfg-name" placeholder="比如:小明" />
-
-        <button type="submit" class="btn-primary">保存</button>
-        <span id="cfg-saved" class="muted"></span>
+    <section id="tab-settings" class="tab narrow" hidden>
+      <header class="page-heading"><h1>设置</h1><p>连接兼容 OpenAI Chat Completions 的模型服务。</p></header>
+      <form id="settings-form" class="panel stack">
+        <label>API Base URL<input id="cfg-base" type="url" required placeholder="https://api.openai.com/v1" autocomplete="off"></label>
+        <label>API Key<input id="cfg-key" type="password" autocomplete="off" spellcheck="false" placeholder="留空可使用本地练习"></label>
+        <label class="check"><input type="checkbox" id="cfg-remember">在当前浏览器记住密钥</label>
+        <label>模型名称<input id="cfg-model" required placeholder="gpt-4o-mini" maxlength="150"></label>
+        <label>昵称（可选）<input id="cfg-name" placeholder="你的称呼" maxlength="30"></label>
+        <label>语音服务
+          <select id="cfg-voice">
+            <option value="browser">浏览器语音识别与朗读</option>
+            <option value="api">使用上方 API 转写与朗读</option>
+          </select>
+        </label>
+        <div class="stack" id="audio-models" hidden>
+          <div class="pair">
+            <label>转写模型<input id="cfg-stt" maxlength="150" value="whisper-1"></label>
+            <label>朗读模型<input id="cfg-tts" maxlength="150" value="tts-1"></label>
+          </div>
+          <p class="warning">启用后，听写录音将发送至上方服务的 /audio/transcriptions，朗读文字将发送至 /audio/speech。服务商可能单独计费。</p>
+        </div>
+        <p class="fine">测试连接会向上方地址发送密钥和一句测试消息。使用 AI 时，所选服务会收到相关文本。记住密钥会把它保存在当前浏览器的本地存储中。</p>
+        <div class="row">
+          <button class="primary" type="submit">保存设置</button>
+          <button class="secondary" id="test-model" type="button">测试连接</button>
+          <button class="link" id="back-to-task" type="button" hidden>返回练习</button>
+        </div>
+        <div id="cfg-saved" class="status" role="status"></div>
       </form>
+      <section class="panel stack">
+        <h2>数据与语音</h2>
+        <p>场景、日记和成长记录保存在当前浏览器。可在相应列表中删除单条记录。删除本地数据只影响当前浏览器。</p>
+        <p>默认使用浏览器听写和朗读，浏览器可能把录音或文字发送给其语音服务。也可以自行指定音频模型。转写后可以先修改文字再发送。</p>
+        <span class="muted">EQ Coach v2.0</span>
+      </section>
     </section>
-
   </main>
-</div>
 
-<script src="scenarios.js"></script>
-<script src="app.js"></script>
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form id="scene-form">
+      <div class="dialog-head row between">
+        <h2 id="setup-title">准备练习</h2>
+        <button type="button" class="icon-btn" data-close data-icon="close" aria-label="关闭场景编辑"></button>
+      </div>
+      <div class="dialog-body stack">
+        <div class="warning" id="draft-info" hidden></div>
+        <header id="scene-summary"><h3></h3><p></p></header>
+        <details id="scene-editor">
+          <summary>编辑场景与角色</summary>
+          <div class="stack">
+            <label>场景名称<input id="edit-title" maxlength="60" required></label>
+            <label>事件背景与已知事实<textarea id="edit-desc" rows="3" maxlength="8000" required></textarea></label>
+            <div class="pair">
+              <label>我的角色<input id="edit-userRole" maxlength="60" required></label>
+              <label>对方角色<input id="edit-partner" maxlength="60" required></label>
+            </div>
+            <label>我的感受（待确认）<input id="edit-feelings" maxlength="250"></label>
+            <label>角色假设与限制（仅用于模拟）<textarea id="edit-persona" rows="2" maxlength="1000" placeholder="可能的顾虑、愿意让步的条件、哪些行为会让对方更抵触"></textarea></label>
+            <label>对方开场白<textarea id="edit-opening" rows="2" maxlength="600" placeholder="留空由我先开口"></textarea></label>
+          </div>
+        </details>
+        <div>
+          <h3>练习方式</h3>
+          <div class="modes" id="mode-buttons">
+            <button type="button" data-mode="normal" data-icon="chat">情景对话</button>
+            <button type="button" data-mode="swap" data-icon="refresh">角色互换</button>
+            <button type="button" data-mode="group" data-icon="people">多人模拟</button>
+            <button type="button" data-mode="replay" data-icon="repeat">重练原话</button>
+          </div>
+          <p id="mode-hint" class="muted"></p>
+        </div>
+        <div class="pair" id="third-party" hidden>
+          <label>第三个角色<input id="edit-other" maxlength="60"></label>
+          <label>该角色的诉求<input id="edit-otherGoal" maxlength="250" placeholder="希望大家尽快达成一致"></label>
+        </div>
+        <div id="replay-fields" class="stack" hidden>
+          <label>对方当时说了什么？<textarea id="cue" rows="2" maxlength="2000"></textarea></label>
+          <label>我当时的原话<textarea id="original" rows="2" maxlength="2000"></textarea></label>
+        </div>
+        <div class="pair">
+          <label>重点技能<select id="edit-skill"></select></label>
+          <label>练习难度<select id="edit-difficulty"><option value="1">轻松</option><option value="2">进阶</option><option value="3">挑战</option></select></label>
+        </div>
+        <label>本次目标<textarea id="edit-goal" rows="2" required maxlength="500"></textarea></label>
+        <p class="muted" id="skill-cue"></p>
+        <label class="check" id="save-scene-label"><input type="checkbox" id="save-scene">将编辑后的场景保存在本机</label>
+        <div class="engine row between">
+          <label class="check"><input type="checkbox" id="use-model">使用 AI 对话与反馈</label>
+          <button type="button" data-go="settings" class="link" id="setup-config">连接模型</button>
+        </div>
+        <p class="fine" id="engine-info"></p>
+        <div id="scene-status" class="status" role="status"></div>
+      </div>
+      <div class="dialog-foot row">
+        <button class="secondary" type="button" data-close>取消</button>
+        <button class="primary" type="submit" data-icon="arrow" id="start">开始练习</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-head row between">
+      <h2 id="detail-title"></h2>
+      <button class="icon-btn" data-close data-icon="close" aria-label="关闭" type="button"></button>
+    </div>
+    <div id="detail-body" class="dialog-body stack"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
 </body>
 </html>
