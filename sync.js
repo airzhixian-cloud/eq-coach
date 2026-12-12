@@ -260,9 +260,9 @@
   };
 
   function openShortcut() {
-    if (location.hash === '#sync') {
+    if (location.hash === '#sync' || location.hash === '#model') {
       navigate('settings');
-      switchSettings(true);
+      switchSettings(location.hash === '#sync');
     }
   }
   window.addEventListener('hashchange', openShortcut);

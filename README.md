@@ -1,6 +1,6 @@
-# EQ Coach · 情商与沟通训练 v2.1
+# EQ Coach · 情商与沟通训练 v2.1.1
 
-[**在线使用 EQ Coach →**](https://airzhixian-cloud.github.io/eq-coach/)　·　[保存与同步](https://airzhixian-cloud.github.io/eq-coach/#sync)　·　[部署同步服务](SYNC.md)
+[**在线使用 EQ Coach →**](https://airzhixian-cloud.github.io/eq-coach/)　·　[模型设置](https://airzhixian-cloud.github.io/eq-coach/#model)　·　[保存与同步](https://airzhixian-cloud.github.io/eq-coach/#sync)　·　[部署同步服务](SYNC.md)
 
 把真实的人际困扰整理成可编辑的练习场景，尝试不同的回应，再到现实对话中检验。网页使用原生 HTML、CSS 和 JavaScript，选择一个场景即可开始本地练习，无需安装或注册。
 
@@ -29,8 +29,15 @@ python3 -m http.server 3000 --bind 127.0.0.1
 使用浏览器打开 `http://127.0.0.1:3000/`。需要麦克风时建议使用本机服务或 HTTPS。同一浏览器中，不同协议、域名和端口的本地记录相互独立。继续使用旧记录时，请使用原先的浏览器和地址。
 
 - **本地练习**　选择任一内置场景，点击「开始本地练习」。应用提供预设台词、关键词提示和表达示例。也可以手动创建场景、写日记、安排复习和记录行动。
-- **AI 练习**　在「设置」中填写 API Base URL、API Key 和模型名称，测试连接并保存。默认地址为 `https://api.openai.com/v1`。服务需支持浏览器跨域请求、`POST /chat/completions` 和 JSON 对象输出。若服务要求保密的应用级密钥，请通过自己的鉴权网关使用。
+- **AI 练习**　在「设置 → 模型与语音」填写 API Base URL、API Key 和当前项目可用的模型名称，测试连接并保存。服务需支持浏览器跨域请求、Chat Completions 或 Responses 接口，并能按提示返回 JSON 对象。若服务要求保密的应用级密钥，请通过自己的鉴权网关使用。
 - **语音**　默认使用浏览器听写与朗读，支持程度取决于浏览器、语言包、网络和麦克风权限。也可在设置中选用同一 API 的 `/audio/transcriptions` 和 `/audio/speech`，默认模型为 `whisper-1` 和 `tts-1`。听写先填入草稿，确认后手动发送。
+
+## 测试模型连接
+
+1. 使用 OpenAI 时，服务地址填 `https://api.openai.com/v1`，模型接口先选「自动选择」。地址不包含 `/chat/completions` 或 `/responses`。测试会向所选服务发送一条要求返回 `{"ok":true}` 的消息，可能产生费用。
+2. 若使用 `gpt-6.3-astra`，应用会省略 `temperature` 和 `response_format`。当 OpenAI 明确拒绝 Chat Completions 接口时，自动模式会用同一模型尝试 Responses，并在本页复用成功的接口。Responses 请求设置 `store: false`。其他模型明确拒绝可选参数时，应用会去掉对应参数重试。
+3. 测试结果会显示接口、耗时和服务返回的模型标识是否匹配。手动指定接口或使用自定义服务地址时，不会自动切换接口。若服务只提供 Responses，请直接选择该接口。测试成功后点击「保存设置」。
+4. 若提示模型名称或权限错误，请核对 API 项目能使用的模型标识。密钥、组织验证和额度问题需要在服务商处处理。排查时只需提供页面上的错误提示与接口信息，请勿分享密钥或完整网络日志。
 
 ## 练习流程
 
@@ -59,6 +66,7 @@ python3 -m http.server 3000 --bind 127.0.0.1
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/test_app.py -v
+python3 tests/test_models.py -v
 ```
 
 安装同步依赖后可在仓库根目录运行全部测试。同步测试只使用临时 SQLite 数据库和本机端口。

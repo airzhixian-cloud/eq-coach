@@ -9,14 +9,14 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="scenarios.js"></script>
   <script defer src="training.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2.1.1"></script>
   <script defer src="voice.js"></script>
   <script defer src="library.js"></script>
   <script defer src="practice.js"></script>
   <script defer src="journal.js"></script>
   <script defer src="growth.js"></script>
   <script defer src="transfer.js"></script>
-  <script defer src="sync.js"></script>
+  <script defer src="sync.js?v=2.1.1"></script>
 </head>
 <body>
   <header class="top">
@@ -204,11 +204,21 @@
       </header>
       <div id="model-settings">
       <form id="settings-form" class="panel stack">
-        <div><h2>模型服务</h2><p class="muted">连接兼容 OpenAI Chat Completions 的服务。本地练习无需配置。</p></div>
+        <div><h2>模型服务</h2><p class="muted">支持 Chat Completions 和 Responses 接口。本地练习无需配置。</p></div>
         <label>API Base URL<input id="cfg-base" type="url" required placeholder="https://api.openai.com/v1" autocomplete="off"></label>
         <label>API Key<input id="cfg-key" type="password" autocomplete="off" spellcheck="false" placeholder="留空可使用本地练习"></label>
         <label class="check"><input type="checkbox" id="cfg-remember">在当前浏览器记住密钥</label>
-        <label>模型名称<input id="cfg-model" required placeholder="gpt-4o-mini" maxlength="150"></label>
+        <div class="pair">
+          <label>模型名称<input id="cfg-model" required placeholder="gpt-4o-mini" maxlength="150" spellcheck="false"></label>
+          <label>模型接口
+            <select id="cfg-endpoint" aria-describedby="endpoint-note">
+              <option value="auto">自动选择</option>
+              <option value="chat">Chat Completions</option>
+              <option value="responses">Responses</option>
+            </select>
+          </label>
+        </div>
+        <p id="endpoint-note" class="fine">建议先用「自动选择」。如果 OpenAI 明确提示不支持 Chat Completions，应用会用同一模型尝试 Responses。手动指定后不会切换接口。</p>
         <label>昵称（可选）<input id="cfg-name" placeholder="你的称呼" maxlength="30"></label>
         <label>语音服务
           <select id="cfg-voice">
@@ -223,13 +233,16 @@
           </div>
           <p class="warning">启用后，听写录音将发送至上方服务的 /audio/transcriptions，朗读文字将发送至 /audio/speech。服务商可能单独计费。</p>
         </div>
-        <p class="fine">测试连接会向上方地址发送密钥和一句测试消息。使用 AI 时，所选服务会收到相关文本。记住密钥会把它保存在当前浏览器的本地存储中。</p>
+        <p class="fine">测试连接会向上方地址发送密钥和一句测试消息，可能产生费用。使用 AI 时，所选服务会收到相关文本。记住密钥会把它保存在当前浏览器的本地存储中。</p>
         <div class="row">
           <button class="primary" type="submit">保存设置</button>
           <button class="secondary" id="test-model" type="button">测试连接</button>
           <button class="link" id="back-to-task" type="button" hidden>返回练习</button>
         </div>
-        <div id="cfg-saved" class="status" role="status"></div>
+        <div role="status">
+          <div id="cfg-saved" class="status"></div>
+          <p id="cfg-diagnostic" class="fine" hidden></p>
+        </div>
       </form>
       <section class="panel stack">
         <h2>语音与隐私</h2>
@@ -313,7 +326,7 @@
           <div id="backup-status" class="status" role="status"></div>
         </fieldset>
       </div>
-      <p class="fine settings-version">EQ Coach v2.1</p>
+      <p class="fine settings-version">EQ Coach v2.1.1</p>
     </section>
   </main>
 

@@ -191,9 +191,71 @@ function endpoint(base, resource) {
   return url.href.replace(/\/+$/, '') + '/' + resource;
 }
 
+const openAIBase = 'https://api.openai.com/v1';
+
+// 服务商的原始错误可能回显密钥或私人对话。只展示本地定义的诊断信息。
+async function modelFailure(response, resource) {
+  const status = response.status;
+  const raw = await response.text();
+  let detail;
+  try {
+    const data = JSON.parse(raw);
+    detail = data?.error || data?.detail || data;
+  } catch {
+    detail = raw;
+  }
+  const code = detail?.code;
+  const param = detail?.param;
+  const message = typeof detail === 'string' ? detail : String(detail?.message || '');
+  const reasons = {
+    400: '请求被拒绝，请核对模型名称、接口和服务地址',
+    401: '请检查 API Key 是否有效',
+    403: '请检查项目的模型访问权限',
+    404: '请检查 API Base URL、接口和模型名称',
+    413: '请求过长，请缩短内容',
+    422: '请求格式不符合服务要求',
+    429: '请求频率受限，请稍后重试',
+  };
+  let reason = reasons[status] || '服务暂时不可用，请稍后重试';
+  let retry;
+  if (code === 'insufficient_quota') {
+    reason = 'API 额度不足，请检查项目的余额和计费设置';
+  } else if (code === 'invalid_api_key') {
+    reason = 'API Key 无效，请检查密钥与服务地址是否匹配';
+  } else if (/organization.{0,50}verif|verify.{0,30}organization/i.test(message)) {
+    reason = '此模型需要完成组织验证，请检查 OpenAI 项目设置';
+  } else if (['permission_denied', 'insufficient_permissions', 'access_denied'].includes(code) ||
+      /lack[s]? permission|permission denied|does not have permission|not authorized|do not have access|无权访问/i.test(message)) {
+    reason = '当前项目缺少访问权限，请检查模型和接口授权';
+  } else if ([400, 404, 422].includes(status)) {
+    if (code === 'context_length_exceeded') {
+      reason = '内容超出模型的上下文长度，请缩短后重试';
+    } else if (code === 'model_not_found' || /model not found|does not exist/i.test(message)) {
+      reason = '请核对模型名称和当前 API 项目的模型访问权限';
+    } else if (resource === 'responses' && code === 'unsupported_endpoint') {
+      reason = '此服务不支持 Responses，请核对服务地址或选择 Chat Completions';
+    } else if (resource === 'chat/completions') {
+      const unsupported = /not supported|does not support|unsupported|only the default|不支持/i.test(message);
+      const field = param || (unsupported || code === 'unsupported_parameter' ? message : '');
+      const requiresResponses = /(?:please use|^use|requires?|only supports?|only supported (?:on|in|via|with)|请使用).{0,40}(?:\/responses|responses api)/i.test(message);
+      if (status !== 404 && /\b(temperature|response_format|json_object)\b/i.test(field)) {
+        retry = /\btemperature\b/i.test(field) ? 'temperature' : 'response_format';
+        reason = '模型拒绝了 ' + retry + ' 参数，请检查接口兼容性';
+      } else if (code === 'unsupported_endpoint' || requiresResponses || /not a chat model/i.test(message) ||
+          (unsupported && /chat[ /]completions/i.test(message))) {
+        retry = 'responses';
+        reason = '此模型不支持当前对话接口，可将「模型接口」改为 Responses 后测试';
+      } else if (param === 'model' || ['unsupported_model', 'invalid_model'].includes(code)) {
+        reason = '当前接口不支持所选模型，请核对模型名称和权限';
+      }
+    }
+  }
+  return Object.assign(new Error(`模型服务返回 ${status}，${reason}。`), { retry });
+}
+
 async function modelRequest(resource, body, { signal, cfg = state.cfg } = {}) {
   if (!cfg.key) throw new Error('请先在设置中配置 API Key。');
-  const url = endpoint(cfg.base || 'https://api.openai.com/v1', resource);
+  const url = endpoint(cfg.base || openAIBase, resource);
   const headers = { Authorization: 'Bearer ' + cfg.key };
   if (!(body instanceof FormData)) {
     body = JSON.stringify(body);
@@ -208,13 +270,7 @@ async function modelRequest(resource, body, { signal, cfg = state.cfg } = {}) {
     const response = await fetch(url, {
       method: 'POST', body, signal: controller.signal, redirect: 'error', headers,
     });
-    if (!response.ok) {
-      const hints = {
-        400: '请检查模型和请求格式支持', 401: '请检查 API Key', 403: '请检查服务访问权限',
-        404: '请检查服务地址和模型名称', 429: '调用频率或额度受限，请稍后重试',
-      };
-      throw new Error(`模型服务返回 ${response.status}，${hints[response.status] || '请稍后重试'}。`);
-    }
+    if (!response.ok) throw await modelFailure(response, resource);
     return resource === 'audio/speech' ? await response.blob() : await response.json();
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -228,17 +284,76 @@ async function modelRequest(resource, body, { signal, cfg = state.cfg } = {}) {
   }
 }
 
-async function llmChat(messages, { json = false, temperature = 0.6, signal, cfg = state.cfg } = {}) {
-  const body = { model: cfg.model || 'gpt-4o-mini', messages, temperature };
-  if (json) body.response_format = { type: 'json_object' };
-  const payload = await modelRequest('chat/completions', body, { cfg, signal });
-  const content = requiredText(payload?.choices?.[0]?.message?.content, 30000);
-  if (!json) return content;
-  try {
-    return JSON.parse(content.replace(/^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$/gi, ''));
-  } catch {
-    throw new Error('模型返回的格式有误，请重试或更换支持 JSON 的模型。');
+function responseText(payload) {
+  if (payload?.status && payload.status !== 'completed') throw new Error('模型回复未完成，请缩短输入后重试。');
+  if (typeof payload?.output_text === 'string' && payload.output_text.trim()) return payload.output_text;
+  const output = Array.isArray(payload?.output) ? payload.output : [];
+  return output
+    .filter(item => item?.type === 'message' && (!item.role || item.role === 'assistant'))
+    .flatMap(item => Array.isArray(item.content) ? item.content : [])
+    .filter(part => part?.type === 'output_text' && typeof part.text === 'string')
+    .map(part => part.text).join('');
+}
+
+// 仅在本页记住已验证的接口与参数，按服务地址、模型隔离，不缓存密钥、提示或回复。
+const modelOverrides = new Map();
+
+async function llmChat(messages, { json = false, temperature = 0.6, signal, cfg = state.cfg, diagnostic } = {}) {
+  const model = cfg.model || 'gpt-4o-mini';
+  const chatURL = endpoint(cfg.base || openAIBase, 'chat/completions');
+  const id = JSON.stringify([chatURL, model]);
+  const overrides = modelOverrides.get(id) || {};
+  const auto = !['chat', 'responses'].includes(cfg.endpoint);
+  const canSwitch = auto && chatURL === openAIBase + '/chat/completions';
+  let responses = cfg.endpoint === 'responses' || (canSwitch && overrides.responses === true);
+  const chat = { model, messages };
+  // Astra 通过提示词约定 JSON，避免传入它可能拒绝的可选参数。
+  if (!/^gpt-6\.3-astra(?:-|$)/i.test(model)) {
+    if (!overrides.temperature) chat.temperature = temperature;
+    if (json && !overrides.response_format) chat.response_format = { type: 'json_object' };
   }
+
+  const learned = {};
+  let payload;
+  // 每次重试都必须移除一个尚在请求中的可选参数，或单向切换一次接口。
+  while (true) {
+    signal?.throwIfAborted();
+    const resource = responses ? 'responses' : 'chat/completions';
+    const body = responses ? { model, input: messages, store: false } : chat;
+    diagnostic?.paths.push(responses ? 'Responses' : 'Chat Completions');
+    try {
+      payload = await modelRequest(resource, body, { cfg, signal });
+      break;
+    } catch (error) {
+      if (responses || signal?.aborted) throw error;
+      if (error.retry === 'responses' && canSwitch) {
+        responses = true;
+      } else if (['temperature', 'response_format'].includes(error.retry) && Object.hasOwn(chat, error.retry)) {
+        delete chat[error.retry];
+        learned[error.retry] = true;
+      } else {
+        throw error;
+      }
+    }
+  }
+  signal?.throwIfAborted();
+  const text = responses ? responseText(payload) : payload?.choices?.[0]?.message?.content;
+  const content = requiredText(text, 30000);
+  let result = content;
+  if (json) {
+    try {
+      result = JSON.parse(content.replace(/^\s*\x60{3}(?:json)?\s*|\s*\x60{3}\s*$/gi, ''));
+    } catch {
+      throw new Error('模型返回的格式有误，请重试或更换支持 JSON 的模型。');
+    }
+  }
+  if (canSwitch && responses) learned.responses = true;
+  if (Object.keys(learned).length) modelOverrides.set(id, { ...modelOverrides.get(id), ...learned });
+  if (diagnostic) {
+    const name = payload?.model;
+    diagnostic.model = !name ? '未提供' : name === model ? '与填写值一致' : '与填写值不同';
+  }
+  return result;
 }
 
 let activeTab = 'practice';
@@ -284,9 +399,10 @@ $$('[data-tab], [data-go]').forEach(btn => {
 $$('[data-close]').forEach(btn => btn.addEventListener('click', () => btn.closest('dialog').close()));
 $('#back-to-task').onclick = () => navigate(returnTab);
 
-$('#cfg-base').value = state.cfg.base || 'https://api.openai.com/v1';
+$('#cfg-base').value = state.cfg.base || openAIBase;
 $('#cfg-key').value = state.cfg.key || '';
 $('#cfg-model').value = state.cfg.model || 'gpt-4o-mini';
+$('#cfg-endpoint').value = ['chat', 'responses'].includes(state.cfg.endpoint) ? state.cfg.endpoint : 'auto';
 $('#cfg-name').value = state.cfg.name || '';
 $('#cfg-remember').checked = Boolean(state.cfg.key);
 $('#cfg-voice').value = state.cfg.voice || 'browser';
@@ -305,6 +421,7 @@ function cancelTest() {
   testConnection?.abort();
   testConnection = null;
   $('#test-model').disabled = false;
+  $('#cfg-diagnostic').hidden = true;
 }
 $('#settings-form').oninput = () => {
   cancelTest();
@@ -318,13 +435,13 @@ function settingsValues() {
   if (!model) throw new Error('请填写模型名称。');
   const voice = $('#cfg-voice').value;
   const key = $('#cfg-key').value.trim();
-  const prior = state.cfg.base || 'https://api.openai.com/v1';
+  const prior = state.cfg.base || openAIBase;
   if (state.cfg.key && !keyEdited && new URL(prior).origin !== new URL(base).origin) {
     throw new Error('服务地址已更换，请为新地址重新填写或清空 API Key。');
   }
   if (voice === 'api' && !key) throw new Error('使用 API 语音时，请填写密钥或选择浏览器语音。');
   return {
-    base, key, model, name: $('#cfg-name').value.trim(), voice,
+    base, key, model, endpoint: $('#cfg-endpoint').value, name: $('#cfg-name').value.trim(), voice,
     stt: $('#cfg-stt').value.trim() || 'whisper-1', tts: $('#cfg-tts').value.trim() || 'tts-1',
   };
 }
@@ -351,18 +468,31 @@ $('#settings-form').onsubmit = event => {
 
 $('#test-model').onclick = async event => {
   const controller = new AbortController();
+  const diagnostic = { paths: [] };
+  const started = performance.now();
   testConnection = controller;
   event.currentTarget.disabled = true;
+  $('#cfg-diagnostic').hidden = true;
   showStatus($('#cfg-saved'), '正在测试模型连接…');
   try {
     const cfg = settingsValues();
-    const reply = await llmChat([{ role: 'user', content: '请只返回 JSON 对象 {"ok":true}。' }], { cfg, json: true, signal: controller.signal });
+    if (!cfg.key) throw new Error('请先填写 API Key。');
+    const reply = await llmChat([{ role: 'user', content: '请只返回 JSON 对象 {"ok":true}。' }],
+      { cfg, json: true, signal: controller.signal, diagnostic });
     if (testConnection !== controller) return;
     if (reply?.ok !== true) throw new Error('已连接服务，但测试返回的 JSON 与要求不一致。');
-    showStatus($('#cfg-saved'), '测试成功，服务已返回 JSON 响应。');
+    showStatus($('#cfg-saved'), '测试成功。请保存设置后再开始练习。');
   } catch (error) {
     if (testConnection === controller) showStatus($('#cfg-saved'), error.message, true);
   } finally {
-    if (testConnection === controller) cancelTest();
+    if (testConnection === controller) {
+      cancelTest();
+      if (diagnostic.paths.length) {
+        const info = $('#cfg-diagnostic');
+        const result = diagnostic.model ? ' · 返回的模型标识' + diagnostic.model : '';
+        info.textContent = diagnostic.paths.join(' → ') + result + ' · ' + Math.round(performance.now() - started) + ' ms';
+        info.hidden = false;
+      }
+    }
   }
 };
