@@ -1,66 +1,66 @@
-# EQ Coach · 情商与沟通训练 v2.1.1
+# EQ Coach · Emotional Intelligence and Communication Practice v2.1.1
 
-[**在线使用 EQ Coach →**](https://airzhixian-cloud.github.io/eq-coach/)　·　[模型设置](https://airzhixian-cloud.github.io/eq-coach/#model)　·　[保存与同步](https://airzhixian-cloud.github.io/eq-coach/#sync)　·　[部署同步服务](SYNC.md)
+[**Open EQ Coach →**](https://airzhixian-cloud.github.io/eq-coach/) · [Model settings](https://airzhixian-cloud.github.io/eq-coach/#model) · [Save and sync](https://airzhixian-cloud.github.io/eq-coach/#sync) · [Deploy the sync service](SYNC.md)
 
-把真实的人际困扰整理成可编辑的练习场景，尝试不同的回应，再到现实对话中检验。网页使用原生 HTML、CSS 和 JavaScript，选择一个场景即可开始本地练习，无需安装或注册。
+Turn a difficult conversation into a scenario you can edit. Try out different responses, then put what you’ve practiced to use in a real conversation. EQ Coach runs in your browser using plain HTML, CSS, and JavaScript. Pick a scenario to practice locally without installing anything or creating an account.
 
-## 保存与同步
+## Save and sync
 
-在「设置 → 保存与同步」查看本机记录数量。可以使用以下三种方式保存记录。
+Open **Settings → Save and Sync** to see how many records you have on this device. You can save your work in three ways.
 
-| 方式 | 使用方法 |
+| Method | How it works |
 | --- | --- |
-| 本机保存（默认） | 记录保存在当前浏览器。无需账户，应用不会自动上传记录。 |
-| 加密文件备份 | 输入备份密码并导出文件。在另一台设备输入相同密码，点「从文件恢复」。无需服务器。 |
-| 服务器同步 | 先[部署独立服务](SYNC.md)或使用可信的 EQ Coach 服务。输入地址，通过邀请码注册并登录。在原设备点「上传到服务器」，在新设备登录后点「恢复到本机」。 |
+| Local storage (default) | Records stay in this browser. You don’t need an account, and the app won’t upload your records automatically. |
+| Encrypted file backup | Set a backup password and export a file. On another device, enter the same password and select **Restore from File**. No server is required. |
+| Server sync | [Deploy a standalone service](SYNC.md) or use an EQ Coach service you trust. Enter the service URL, register with an invitation code, and sign in. Select **Upload to Server** on your original device. On the new device, sign in and select **Restore to This Device**. |
 
-GitHub Pages 只提供网页。服务器同步可用 [Docker Compose](deploy/README.md) 或 Python 启动。服务器和文件保存的内容包括日记、自建场景、收藏、练习记录及计划，均在浏览器加密。不会同步模型设置、API 密钥、录音或未保存的对话。
+GitHub Pages hosts only the web app. You can run the sync service with [Docker Compose](deploy/README.md) or Python. The browser encrypts your journal entries, custom scenarios, favorites, practice records, and plans before exporting them to a file or uploading them to the server. Sync excludes model settings, API keys, recordings, and unsaved conversations.
 
-**上传或恢复会替换目标端的整份记录。** 请先备份需要保留的内容。两端记录不会自动合并，版本冲突后需要刷新并手动选择方向。忘记密码无法恢复加密记录。
+**Uploading or restoring replaces all records at the destination.** Back up anything you want to keep first. The app doesn’t merge records automatically. If versions conflict, refresh and choose which way to sync. You can’t recover encrypted records if you forget your password.
 
-## 快速开始
+## Quick start
 
-只用本地练习可以直接打开 `index.html`。使用服务器同步时，请从线上网页打开，或在项目目录运行静态服务。
+For local practice, open `index.html` directly. To use server sync, open the hosted app or start a static file server from the project directory.
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1
 ```
 
-使用浏览器打开 `http://127.0.0.1:3000/`。需要麦克风时建议使用本机服务或 HTTPS。同一浏览器中，不同协议、域名和端口的本地记录相互独立。继续使用旧记录时，请使用原先的浏览器和地址。
+Open `http://127.0.0.1:3000/` in your browser. If you need the microphone, use a local server or HTTPS. Even in the same browser, different protocols, domains, and ports have separate local storage. To keep using your existing records, return to the same address in the same browser.
 
-- **本地练习**　选择任一内置场景，点击「开始本地练习」。应用提供预设台词、关键词提示和表达示例。也可以手动创建场景、写日记、安排复习和记录行动。
-- **AI 练习**　在「设置 → 模型与语音」填写 API Base URL、API Key 和当前项目可用的模型名称，测试连接并保存。服务需支持浏览器跨域请求、Chat Completions 或 Responses 接口，并能按提示返回 JSON 对象。若服务要求保密的应用级密钥，请通过自己的鉴权网关使用。
-- **语音**　默认使用浏览器听写与朗读，支持程度取决于浏览器、语言包、网络和麦克风权限。也可在设置中选用同一 API 的 `/audio/transcriptions` 和 `/audio/speech`，默认模型为 `whisper-1` 和 `tts-1`。听写先填入草稿，确认后手动发送。
+- **Local practice.** Pick a built-in scenario and select **Start Local Practice**. The app provides scripted dialogue, keyword prompts, and sample responses. You can also create scenarios by hand, keep a journal, schedule reviews, and record actions you’ve taken.
+- **AI practice.** In **Settings → Model and Voice**, enter the API base URL, API key, and a model name available to your API project. Test the connection and save your settings. The service must allow cross-origin browser requests, support either Chat Completions or Responses, and return a JSON object when prompted. If the service requires a secret application key, use your own gateway with authentication.
+- **Voice.** By default, the browser handles dictation and read-aloud playback. Support depends on the browser, installed language packs, network, and microphone permissions. You can also select the same API’s `/audio/transcriptions` and `/audio/speech` endpoints in Settings. Their default models are `whisper-1` and `tts-1`, respectively. Dictation fills in a draft for you to review and send manually.
 
-## 测试模型连接
+## Test the model connection
 
-1. 使用 OpenAI 时，服务地址填 `https://api.openai.com/v1`，模型接口先选「自动选择」。地址不包含 `/chat/completions` 或 `/responses`。测试会向所选服务发送一条要求返回 `{"ok":true}` 的消息，可能产生费用。
-2. 若使用 `gpt-6.3-astra`，应用会省略 `temperature` 和 `response_format`。当 OpenAI 明确拒绝 Chat Completions 接口时，自动模式会用同一模型尝试 Responses，并在本页复用成功的接口。Responses 请求设置 `store: false`。其他模型明确拒绝可选参数时，应用会去掉对应参数重试。
-3. 测试结果会显示接口、耗时和服务返回的模型标识是否匹配。手动指定接口或使用自定义服务地址时，不会自动切换接口。若服务只提供 Responses，请直接选择该接口。测试成功后点击「保存设置」。
-4. 若提示模型名称或权限错误，请核对 API 项目能使用的模型标识。密钥、组织验证和额度问题需要在服务商处处理。排查时只需提供页面上的错误提示与接口信息，请勿分享密钥或完整网络日志。
+1. For OpenAI, enter `https://api.openai.com/v1` as the base URL and start with **Auto** for the endpoint. Leave `/chat/completions` and `/responses` off the base URL. The test sends a message asking the selected service to return `{"ok":true}` and may incur a charge.
+2. For `gpt-6.3-astra`, the app omits `temperature` and `response_format`. In Auto mode, if OpenAI explicitly rejects Chat Completions, the app tries Responses with the same model and reuses the working endpoint for the rest of the page session. Responses requests set `store: false`. If another model explicitly rejects an optional parameter, the app removes that parameter and retries.
+3. Check the endpoint, elapsed time, and whether the model ID returned by the service matches your selection. The app won’t switch endpoints automatically if you select one manually or use a custom base URL. If your service supports only Responses, select it directly. When the test succeeds, select **Save Settings**.
+4. If you see a model name or permissions error, check which model IDs your API project can access. Contact your provider about key, organization verification, or quota issues. When asking for troubleshooting help, share only the error message and endpoint details shown on the page. Keep your key and full network logs private.
 
-## 练习流程
+## Practice a conversation
 
-1. 在「情景练习」输入事件或聊天记录，检查隐私信息，再点击「AI 生成场景」。核对已知事实、感受、模拟假设、角色和目标。勾选保存后可在「我创建的」找到场景。
-2. 从 18 个内置场景或自建场景中选择，调整难度和重点技能。支持情景对话、角色互换、多人模拟、重练原话。多人模式可指定回应一位角色或同时回应两位。
-3. 结束后可先自评，再查看教练观察。AI 依据两项具体行为给出 1–5 级和原文依据，证据不足时保留空缺。观察等级只用于本次练习复盘。选择关键句，换策略或增加难度再试一次。
-4. 在「情绪日记」分别记录多种情绪及其强度，梳理事实、想法、身体感受、需要和行动。可单独获取反馈，或复制到本机草稿后编辑成练习。
-5. 「技能工具箱」涵盖情绪觉察、理解、运用、调节、共情与社会认知、人际沟通六类能力，共九项技能。「我的成长」支持按 7、30、90、365 天查看活动和各项行为记录。
-6. 从技能卡、复盘或成长页建立个人计划。也可选择「AI 推荐计划」，查看并编辑五次任务后再加入计划。完成每次计划内练习并查看反馈后，按 1、2、4、7 天间隔安排下一次练习。第 3 和第 5 次更换场景。可在练习记录里更新现实行动和结果。
+1. In **Scenario Practice**, describe an event or paste a chat transcript. Check for private information before selecting **Generate Scenario with AI**. Review the known facts, feelings, assumptions for the simulation, roles, and goals. Select the save option to find the scenario later under **My Scenarios**.
+2. Pick one of 18 built-in scenarios or one of your own. Set the difficulty and choose the skills you want to practice. You can role-play a conversation, switch roles, simulate a group discussion, or try a line again. In group mode, respond to one character or to two at once.
+3. After practice, you can assess yourself before reading the coach’s observations. The AI rates two specific behaviors on a 1–5 scale and quotes your words as evidence. It leaves a rating blank if there isn’t enough evidence. The ratings apply only to this session. Pick a key line and try again with a different strategy or a higher difficulty level.
+4. In **Emotion Journal**, record each emotion and its intensity. Separate facts from thoughts, then note physical sensations, needs, and actions. Request feedback on the entry itself or copy it into a local draft and turn it into a practice scenario.
+5. The **Skills Toolkit** covers nine skills across six areas. Four focus on recognizing, understanding, using, and regulating emotions. The other two cover empathy and social awareness, and interpersonal communication. **My Growth** shows your activity and records for each behavior over the past 7, 30, 90, or 365 days.
+6. Create a personal plan from a skill card, a session review, or **My Growth**. You can also select **AI-Recommended Plan** and edit the five tasks before adding them. Once you finish a session and review the feedback, the app schedules the next session. The intervals are 1, 2, 4, and 7 days, with a change of scenario for sessions 3 and 5. Update your practice log with what you tried in real life and how it went.
 
-## 本机记录与对外请求
+## Local records and data sent to services
 
-- 兼容旧版 `eq.cfg`、`eq.diary` 和 `eq.practiceLog`。旧版五维评分可在历史记录中查看。自建场景、收藏和计划分别保存在 `eq.scenes`、`eq.favorites` 和 `eq.plans`。
-- 默认只在当前页面使用新填写的 API Key。勾选「记住密钥」后，密钥会保存在浏览器本地存储中。清空密钥并保存即可移除。调用模型时密钥随请求发给配置的服务。
-- 本机自动保存练习摘要和行为等级。自评与完整对话仅在本次页面中使用，可选择保留重练前后的两句原文。日记先在本机保存，获取反馈时再发送该条记录。
-- 场景生成会发送输入的材料。AI 对话与复盘会发送相应的场景及对话。生成周报或推荐计划会发送近七天的练习摘要、评分和相关行动复盘。可取消勾选「包含近 7 天的日记内容」以排除日记。隐藏联系方式功能只匹配常见格式，请手动检查姓名等信息。
-- 浏览器语音服务可能联网处理语音或文字。选用 API 语音后，录音和朗读文字会发送给配置的音频服务，包括本地练习中主动使用的语音功能。
-- 删除本机记录只影响当前浏览器。外部服务已经收到的数据按服务商政策处理。
-- 同步登录只在当前页面有效。删除本机记录后，服务器上的副本会保留，直至手动上传新记录、清空服务器记录或注销同步账户。
+- EQ Coach still reads older `eq.cfg`, `eq.diary`, and `eq.practiceLog` records. You can view past ratings across the original five dimensions in your history. The app stores custom scenarios in `eq.scenes`, favorites in `eq.favorites`, and plans in `eq.plans`.
+- By default, a newly entered API key lasts only for the current page session. Select **Remember Key** to save it in your browser’s local storage. To remove it, clear the field and save. The app sends the key with model requests to the service you configured.
+- The app automatically saves practice summaries and behavior ratings locally. Self-assessments and full conversations last only for the current page session. You can choose to keep both your original line and your revised version. Journal entries are saved locally first. Requesting feedback sends the selected entry.
+- Scenario generation sends the material you enter. AI conversations and reviews send the relevant scenario and dialogue. Weekly reports and plan recommendations send practice summaries, ratings, and follow-up notes from the past seven days. Clear **Include Journal Entries from the Last 7 Days** to exclude your journal. The contact information filter recognizes only common formats. Check names and other identifying details yourself.
+- Browser voice services may process speech or text online. If you select API voice services, the app sends recordings and text for read-aloud playback to the configured audio service. This also applies when you choose to use those features during local practice.
+- Deleting local records affects only the current browser. Each external service handles data it has already received under its own policies.
+- Your sync sign-in lasts only for the current page session. If you delete local records, the server copy remains until you manually upload new records, clear the server records, or delete your sync account.
 
-## 验证
+## Run the tests
 
-浏览器回归测试使用 Python Playwright 和 Chromium，按测试独立启动本机服务与浏览器上下文，模型应答由测试控制。运行测试无需实际密钥。
+The browser regression tests use Playwright for Python and Chromium. Each test starts its own local server and browser context and controls the model responses. You don’t need a real API key.
 
 ```sh
 python3 -m pip install playwright
@@ -69,7 +69,7 @@ python3 tests/test_app.py -v
 python3 tests/test_models.py -v
 ```
 
-安装同步依赖后可在仓库根目录运行全部测试。同步测试只使用临时 SQLite 数据库和本机端口。
+Install the sync dependencies and run the full suite from the repository root. Sync tests use only temporary SQLite databases and local ports.
 
 ```sh
 python3 -m pip install -r requirements-sync.txt httpx
